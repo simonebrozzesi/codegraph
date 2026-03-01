@@ -1,0 +1,14 @@
+version: "3.9"
+
+services:
+  codegraph:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      # Mount a local directory for the analyze-local endpoint
+      # e.g. CODEGRAPH_PROJECTS_DIR=/home/user/projects
+      - ${CODEGRAPH_PROJECTS_DIR:-/tmp}:/projects:ro
+    restart: unless-stopped
