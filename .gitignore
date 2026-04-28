@@ -1,0 +1,7 @@
+venv/
+.worktrees/
+.superpowers/
+frontend/node_modules/
+frontend/dist/
+backend/__pycache__/
+backend/parsers/__pycache__/
