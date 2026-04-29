@@ -16,31 +16,29 @@ export function Toolbar({ onSearch, onAsk, onReset, aiLoading, aiAnswer, onClear
 
   return (
     <div style={s.container}>
-      {/* Search */}
       <div style={s.searchRow}>
         <input
           style={s.searchInput}
           type="text"
-          placeholder="Search nodes…"
+          placeholder="Cerca nodi…"
           value={search}
           onChange={(e) => { setSearch(e.target.value); onSearch(e.target.value); }}
         />
-        <button style={s.iconBtn} onClick={() => setShowAsk(!showAsk)} title="Ask AI about the codebase">
+        <button style={s.iconBtn} onClick={() => setShowAsk(!showAsk)} title="Chiedi all'AI">
           ✨
         </button>
-        <button style={s.iconBtn} onClick={onReset} title="Load new codebase">
+        <button style={s.iconBtn} onClick={onReset} title="Carica nuovo codebase">
           ↩
         </button>
       </div>
 
-      {/* AI Q&A panel */}
       {showAsk && (
         <div style={s.askPanel}>
           <div style={s.askRow}>
             <input
               style={s.searchInput}
               type="text"
-              placeholder="Ask about the codebase… (e.g. 'Which functions handle authentication?')"
+              placeholder="Chiedi sul codebase… (es. 'Quali funzioni gestiscono l'auth?')"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => {
@@ -55,7 +53,7 @@ export function Toolbar({ onSearch, onAsk, onReset, aiLoading, aiAnswer, onClear
               disabled={aiLoading || !question.trim()}
               onClick={() => { onAsk(question.trim()); setQuestion(""); }}
             >
-              Ask
+              Chiedi
             </button>
           </div>
           {aiLoading && <div style={s.loading}>Thinking…</div>}
@@ -82,11 +80,12 @@ const s: Record<string, React.CSSProperties> = {
     flex: 1, background: "#1e2535", border: "1px solid #2d3a52",
     borderRadius: 6, padding: "0.4rem 0.75rem",
     color: "#e2e8f0", fontSize: "0.85rem", outline: "none",
+    fontFamily: "inherit",
   },
   iconBtn: {
     background: "#1e2535", border: "1px solid #2d3a52", borderRadius: 6,
-    padding: "0.4rem 0.6rem", cursor: "pointer", fontSize: "0.9rem",
-    color: "#94a3b8",
+    padding: "0.4rem 0.6rem", cursor: "pointer", fontSize: "0.9rem", color: "#94a3b8",
+    fontFamily: "inherit", outline: "none",
   },
   askPanel: { display: "flex", flexDirection: "column", gap: "0.4rem" },
   askRow: { display: "flex", gap: "0.4rem" },
@@ -94,17 +93,20 @@ const s: Record<string, React.CSSProperties> = {
     background: "#6366f1", border: "none", borderRadius: 6,
     padding: "0.4rem 0.75rem", color: "#fff", fontWeight: 600,
     fontSize: "0.8rem", cursor: "pointer",
+    fontFamily: "inherit", outline: "none",
   },
   btnDisabled: { background: "#374151", cursor: "not-allowed" },
   loading: { color: "#64748b", fontSize: "0.8rem", fontStyle: "italic" },
   answer: {
     background: "#0f1117", border: "1px solid #2d3a52", borderRadius: 6,
-    padding: "0.5rem 0.75rem", display: "flex", gap: "0.5rem",
-    alignItems: "flex-start",
+    padding: "0.5rem 0.75rem", display: "flex", gap: "0.5rem", alignItems: "flex-start",
   },
-  answerText: { flex: 1, fontSize: "0.8rem", color: "#e2e8f0", lineHeight: 1.5, whiteSpace: "pre-wrap" },
+  answerText: {
+    flex: 1, fontSize: "0.8rem", color: "#e2e8f0", lineHeight: 1.5, whiteSpace: "pre-wrap",
+  },
   clearBtn: {
     background: "transparent", border: "none", cursor: "pointer",
     color: "#64748b", padding: "0.1rem", fontSize: "0.8rem", flexShrink: 0,
+    fontFamily: "inherit", outline: "none",
   },
 };
