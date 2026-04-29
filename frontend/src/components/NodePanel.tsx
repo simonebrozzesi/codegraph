@@ -193,8 +193,6 @@ const s: Record<string, React.CSSProperties> = {
     borderRadius: 4, padding: "0.15rem 0.5rem",
     fontSize: "0.75rem", color: "#94a3b8", fontFamily: "monospace",
   },
-  tagCaller: { borderColor: "#f59e0b44", color: "#f59e0b" },
-  tagCallee: { borderColor: "#10b98144", color: "#10b981" },
   aiBox: {
     fontSize: "0.82rem", color: "#e2e8f0", background: "#0f1117",
     border: "1px solid #2d3a52", borderRadius: 8,
