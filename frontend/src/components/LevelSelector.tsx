@@ -52,6 +52,7 @@ const s: Record<string, React.CSSProperties> = {
     padding: "4px 10px", borderRadius: 99,
     fontSize: "0.72rem", fontWeight: 500, cursor: "pointer",
     background: "#1e2535", border: "1px solid #2d3a52", color: "#64748b",
+    fontFamily: "inherit", outline: "none",
   },
   pillActive: { background: "#6366f1", borderColor: "#6366f1", color: "#fff" },
   dot: { width: 7, height: 7, flexShrink: 0, display: "inline-block" },
