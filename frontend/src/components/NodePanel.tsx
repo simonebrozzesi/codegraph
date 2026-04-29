@@ -1,8 +1,10 @@
+import { useState } from "react";
 import type { GraphNodeData } from "../types";
 
 interface Props {
   node: GraphNodeData;
   onDescribe: (nodeId: string) => void;
+  onNodeSelect: (nodeId: string) => void;
   aiLoading: boolean;
   aiAnswer: string | null;
 }
@@ -16,22 +18,21 @@ const TYPE_COLORS: Record<string, string> = {
   module: "#6b7280",
 };
 
-export function NodePanel({ node, onDescribe, aiLoading, aiAnswer }: Props) {
+export function NodePanel({ node, onDescribe, onNodeSelect, aiLoading, aiAnswer }: Props) {
+  const [showAllParams, setShowAllParams] = useState(false);
   const color = TYPE_COLORS[node.type] ?? "#6b7280";
+  const params = node.parameters ?? [];
+  const visibleParams = showAllParams ? params : params.slice(0, 3);
 
   return (
     <div style={s.container}>
       {/* Header */}
       <div style={s.header}>
-        <span style={{ ...s.badge, background: color + "22", color }}>
-          {node.type}
-        </span>
+        <span style={{ ...s.badge, background: color + "22", color }}>{node.type}</span>
         <h2 style={s.name}>{node.name}</h2>
         {node.path && <div style={s.path}>{node.path.split("/").slice(-3).join("/")}</div>}
         {node.lineStart && (
-          <div style={s.lines}>
-            lines {node.lineStart}–{node.lineEnd ?? node.lineStart}
-          </div>
+          <div style={s.lines}>lines {node.lineStart}–{node.lineEnd ?? node.lineStart}</div>
         )}
       </div>
 
@@ -44,11 +45,11 @@ export function NodePanel({ node, onDescribe, aiLoading, aiAnswer }: Props) {
       )}
 
       {/* Parameters */}
-      {node.parameters && node.parameters.length > 0 && (
+      {params.length > 0 && (
         <section style={s.section}>
           <div style={s.sectionTitle}>Parameters</div>
           <div style={s.paramList}>
-            {node.parameters.map((p, i) => (
+            {visibleParams.map((p, i) => (
               <div key={i} style={s.param}>
                 <span style={s.paramName}>{p.name}</span>
                 {p.type && <span style={s.paramType}>{p.type}</span>}
@@ -56,6 +57,11 @@ export function NodePanel({ node, onDescribe, aiLoading, aiAnswer }: Props) {
               </div>
             ))}
           </div>
+          {params.length > 3 && (
+            <button style={s.toggleBtn} onClick={() => setShowAllParams((v) => !v)}>
+              {showAllParams ? "Nascondi" : `Mostra tutti (${params.length})`}
+            </button>
+          )}
         </section>
       )}
 
@@ -79,24 +85,39 @@ export function NodePanel({ node, onDescribe, aiLoading, aiAnswer }: Props) {
         </section>
       )}
 
-      {/* Call graph */}
+      {/* Callers — clickable chips */}
       {node.callers && node.callers.length > 0 && (
         <section style={s.section}>
-          <div style={s.sectionTitle}>Called by</div>
-          <div style={s.tagList}>
+          <div style={s.sectionTitle}>↙ Chiamato da</div>
+          <div style={s.chipList}>
             {node.callers.map((c) => (
-              <span key={c.id} style={{ ...s.tag, ...s.tagCaller }}>{c.name}</span>
+              <button
+                key={c.id}
+                style={s.chipCaller}
+                onClick={() => onNodeSelect(c.id)}
+                title={`Vai a ${c.name}`}
+              >
+                {c.name}
+              </button>
             ))}
           </div>
         </section>
       )}
 
+      {/* Callees — clickable chips */}
       {node.callees && node.callees.length > 0 && (
         <section style={s.section}>
-          <div style={s.sectionTitle}>Calls</div>
-          <div style={s.tagList}>
+          <div style={s.sectionTitle}>↗ Chiama</div>
+          <div style={s.chipList}>
             {node.callees.map((c) => (
-              <span key={c.id} style={{ ...s.tag, ...s.tagCallee }}>{c.name}</span>
+              <button
+                key={c.id}
+                style={s.chipCallee}
+                onClick={() => onNodeSelect(c.id)}
+                title={`Vai a ${c.name}`}
+              >
+                {c.name}
+              </button>
             ))}
           </div>
         </section>
@@ -110,7 +131,9 @@ export function NodePanel({ node, onDescribe, aiLoading, aiAnswer }: Props) {
             {node.imports.slice(0, 10).map((imp) => (
               <span key={imp} style={s.tag}>{imp}</span>
             ))}
-            {node.imports.length > 10 && <span style={s.tag}>+{node.imports.length - 10} more</span>}
+            {node.imports.length > 10 && (
+              <span style={s.tag}>+{node.imports.length - 10} more</span>
+            )}
           </div>
         </section>
       )}
@@ -185,5 +208,23 @@ const s: Record<string, React.CSSProperties> = {
     padding: "0.5rem 1rem", color: "#fff",
     fontWeight: 600, fontSize: "0.8rem",
     cursor: "pointer", marginTop: "0.25rem",
+  },
+  chipList: { display: "flex", flexWrap: "wrap", gap: "0.3rem" },
+  chipCaller: {
+    background: "#10b98118", border: "1px solid #10b98130",
+    borderRadius: 99, padding: "2px 8px",
+    fontSize: "0.68rem", color: "#10b981", cursor: "pointer", fontWeight: 500,
+    fontFamily: "inherit", outline: "none",
+  },
+  chipCallee: {
+    background: "#6366f118", border: "1px solid #6366f130",
+    borderRadius: 99, padding: "2px 8px",
+    fontSize: "0.68rem", color: "#6366f1", cursor: "pointer", fontWeight: 500,
+    fontFamily: "inherit", outline: "none",
+  },
+  toggleBtn: {
+    background: "transparent", border: "none", cursor: "pointer",
+    color: "#4b5563", fontSize: "0.68rem", marginTop: 4, padding: 0,
+    textDecoration: "underline", fontFamily: "inherit",
   },
 };
