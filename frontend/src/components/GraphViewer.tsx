@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef, useCallback } from "react";
 import cytoscape from "cytoscape";
 // @ts-ignore
 import dagre from "cytoscape-dagre";
@@ -32,14 +32,17 @@ interface Props {
   graphData: CytoscapeGraph;
   level: Level;
   searchQuery: string;
+  showContains: boolean;
   onNodeClick: (nodeId: string) => void;
+  externalCyRef?: React.MutableRefObject<cytoscape.Core | null>;
+  selectedNodeId?: string | null;
 }
 
-export function GraphViewer({ graphData, level, searchQuery, onNodeClick }: Props) {
+export function GraphViewer({ graphData, level, searchQuery, showContains, onNodeClick, externalCyRef, selectedNodeId }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<cytoscape.Core | null>(null);
 
-  const buildStylesheet = useCallback((): cytoscape.Stylesheet[] => [
+  const buildStylesheet = useCallback((): any[] => [
     {
       selector: "node",
       style: {
@@ -74,13 +77,13 @@ export function GraphViewer({ graphData, level, searchQuery, onNodeClick }: Prop
         "background-opacity": 0.85,
         "overlay-padding": 4,
         "z-index": 10,
-      } as cytoscape.NodeStyle,
+      } as unknown as cytoscape.Css.Node,
     },
     {
       selector: "node[type='module']",
       style: {
         "background-opacity": 0.3,
-        "border-style": "dashed" as cytoscape.Css.BorderStyle,
+        "border-style": "dashed" as unknown as cytoscape.Css.Node["border-style"],
       },
     },
     {
@@ -92,38 +95,66 @@ export function GraphViewer({ graphData, level, searchQuery, onNodeClick }: Prop
       },
     },
     {
-      selector: "node.highlighted",
+      selector: "node.node-selected",
       style: {
-        "border-color": "#fbbf24",
         "border-width": 3,
+        "border-color": "#6366f1",
+        "border-style": "dashed" as unknown as cytoscape.Css.Node["border-style"],
+        "background-opacity": 1,
       },
     },
     {
+      selector: "node:parent",
+      style: {
+        "background-color": (ele: cytoscape.NodeSingular) =>
+          NODE_COLORS[ele.data("type")] ?? "#1e2535",
+        "background-opacity": 0.08,
+        "border-width": 1.5,
+        "border-style": "dashed" as unknown as cytoscape.Css.Node["border-style"],
+        "border-color": (ele: cytoscape.NodeSingular) =>
+          NODE_COLORS[ele.data("type")] ?? "#334155",
+        "border-opacity": 0.4,
+        "text-valign": "top",
+        "text-halign": "center",
+        "font-size": 10,
+        "padding": "20px",
+        "z-index": 1,
+      } as unknown as cytoscape.Css.Node,
+    },
+    {
+      selector: "node.highlighted",
+      style: { "border-color": "#fbbf24", "border-width": 3 },
+    },
+    {
       selector: "node.dimmed",
-      style: { opacity: 0.25 },
+      style: { opacity: 0.15 },
     },
     {
       selector: "edge",
       style: {
-        width: 1.5,
+        width: 2,
         "line-color": (ele: cytoscape.EdgeSingular) =>
           EDGE_COLORS[ele.data("type")] ?? "#334155",
         "target-arrow-color": (ele: cytoscape.EdgeSingular) =>
           EDGE_COLORS[ele.data("type")] ?? "#334155",
-        "target-arrow-shape": "triangle" as cytoscape.Css.ArrowShape,
-        "curve-style": "bezier" as cytoscape.Css.LineStyle,
-        opacity: 0.6,
+        "target-arrow-shape": "triangle" as unknown as cytoscape.Css.Edge["target-arrow-shape"],
+        "curve-style": "bezier" as unknown as cytoscape.Css.Edge["curve-style"],
+        opacity: 0.85,
         "font-size": 9,
         color: "#64748b",
-      } as cytoscape.EdgeStyle,
+      } as unknown as cytoscape.Css.Edge,
     },
     {
       selector: "edge[type='contains']",
       style: {
-        "line-style": "dashed" as cytoscape.Css.LineStyle,
+        "line-style": "dashed" as unknown as cytoscape.Css.Edge["line-style"],
         opacity: 0.3,
         width: 1,
       },
+    },
+    {
+      selector: "edge.dimmed",
+      style: { opacity: 0.1 },
     },
     {
       selector: "edge:selected",
@@ -192,8 +223,25 @@ export function GraphViewer({ graphData, level, searchQuery, onNodeClick }: Prop
       cy.elements().removeClass("dimmed");
     });
 
+    // Edge hover — highlight edge and endpoints, dim everything else
+    cy.on("mouseover", "edge", (e) => {
+      const edge = e.target as cytoscape.EdgeSingular;
+      const connected = edge.union(edge.connectedNodes());
+      cy.elements().not(connected).addClass("dimmed");
+      connected.removeClass("dimmed");
+    });
+
+    cy.on("mouseout", "edge", () => {
+      cy.elements().removeClass("dimmed");
+    });
+
     cyRef.current = cy;
-    return () => { cy.destroy(); cyRef.current = null; };
+    if (externalCyRef) externalCyRef.current = cy;
+    return () => {
+      cy.destroy();
+      cyRef.current = null;
+      if (externalCyRef) externalCyRef.current = null;
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Update elements when graph data changes
@@ -204,13 +252,16 @@ export function GraphViewer({ graphData, level, searchQuery, onNodeClick }: Prop
     cy.batch(() => {
       cy.elements().remove();
       cy.add(graphData.nodes as cytoscape.ElementDefinition[]);
-      cy.add(graphData.edges as cytoscape.ElementDefinition[]);
+      const edges = showContains
+        ? graphData.edges
+        : graphData.edges.filter((e) => (e.data as any)?.type !== "contains");
+      cy.add(edges as cytoscape.ElementDefinition[]);
     });
 
     cy.style(buildStylesheet());
     const layout = cy.layout(getLayout(graphData.nodes.length));
     layout.run();
-  }, [graphData, buildStylesheet, getLayout]);
+  }, [graphData, showContains, buildStylesheet, getLayout]);
 
   // Search highlight
   useEffect(() => {
@@ -229,6 +280,17 @@ export function GraphViewer({ graphData, level, searchQuery, onNodeClick }: Prop
       cy.animate({ fit: { eles: matched, padding: 80 }, duration: 400 });
     }
   }, [searchQuery]);
+
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.nodes().removeClass("node-selected");
+    if (!selectedNodeId) return;
+    const node = cy.$id(selectedNodeId);
+    if (node.length === 0) return;
+    node.addClass("node-selected");
+    cy.animate({ center: { eles: node }, duration: 300 } as cytoscape.AnimateOptions);
+  }, [selectedNodeId]);
 
   return (
     <div style={s.wrapper}>
