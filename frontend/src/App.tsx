@@ -90,7 +90,7 @@ export default function App() {
             <NodePanel
               node={selectedNode}
               onDescribe={describeNode}
-              onNodeSelect={selectNode}
+              onNodeSelect={(id) => { setAiAnswer(null); selectNode(id); }}
               aiLoading={aiLoading}
               aiAnswer={aiAnswer}
             />
@@ -105,7 +105,7 @@ export default function App() {
         {/* Edge legend + showContains toggle */}
         <div style={s.legend}>
           <div style={s.legendTitle}>Legenda archi</div>
-          {EDGE_LEGEND.map(({ color, label, ...rest }) => { const dashed = "dashed" in rest ? rest.dashed : false; return (
+          {EDGE_LEGEND.filter(({ label }) => label !== "contains" || showContains).map(({ color, label, ...rest }) => { const dashed = "dashed" in rest ? rest.dashed : false; return (
             <div key={label} style={s.legendRow}>
               <div
                 style={{
@@ -150,7 +150,7 @@ export default function App() {
               level={level}
               searchQuery={searchQuery}
               showContains={showContains}
-              onNodeClick={selectNode}
+              onNodeClick={(id) => { setAiAnswer(null); selectNode(id); }}
               externalCyRef={cyRef}
               selectedNodeId={selectedNode?.id ?? null}
             />
